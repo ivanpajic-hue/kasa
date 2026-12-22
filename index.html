@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>KASA</title>
+<script>
+/* =====================================================================
+   PODEŠAVANJE VEZE – jedino mesto koje treba popuniti
+   Supabase → Project Settings → Data API (URL) i API Keys (anon / publishable).
+   Dok je supabaseUrl prazan, aplikacija radi u DEMO režimu.
+   Nikada ovde ne upisuj service_role / secret ključ.
+   ===================================================================== */
+window.APP_CONFIG = {
+  supabaseUrl: "https://bvoqhqcruvvjczrphtqh.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ2b3FocWNydXZ2amN6cnBodHFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjA2NTksImV4cCI6MjExMzUzNjY1OX0.4OjSIG-kECtVPZuWV8m87_hZcXeEvFRqkceG0Dy68W4",
+  schema: "kasa",
+  naziv: "KASA"
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<style>
+:root{--a:#1f5673;--a-txt:#fff;--a-ink:var(--a);--firma:var(--a);
+  --bg:#f3f5f6;--pov:#fff;--pov2:#f8f9fa;--tx:#17212a;--tx2:#5b6873;--lin:#dde2e6;--lin2:#c5cdd3;
+  --plus:#1c7045;--minus:#a8401f;--greska:#b3261e;--upoz:#fff4d9;--upoz-tx:#6b4a00;
+  --f:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;--r:6px}
+:root[data-tema=tamna]{--a-ink:color-mix(in srgb,var(--a) 45%,#fff);
+  --bg:#12181d;--pov:#1b2329;--pov2:#212b32;--tx:#e7ecef;--tx2:#9dabb5;--lin:#2e3a43;--lin2:#43525d;
+  --plus:#6fcf9a;--minus:#f0987a;--greska:#ff9c92;--upoz:#3a3017;--upoz-tx:#f3d999;color-scheme:dark}
+*{box-sizing:border-box}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 .9375rem/1.45 var(--f)}
+h1{font-size:1.3rem;margin:0;font-weight:650;text-wrap:balance}h2{font-size:1.05rem;margin:0;font-weight:650}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--a-ink);outline-offset:1px}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tih{color:var(--tx2)}.mali{font-size:.8125rem}.plus{color:var(--plus)}.minus{color:var(--minus)}.neg{color:var(--greska)}
+.red{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.kraj{margin-left:auto}
+.b{border:1px solid var(--lin2);background:var(--pov);border-radius:var(--r);padding:.48rem .85rem;min-height:2.5rem;font-weight:550;white-space:nowrap}
+.b:hover{background:var(--pov2);border-color:var(--tx2)}
+.b.gl{background:var(--a);border-color:var(--a);color:var(--a-txt)}.b.gl:hover{filter:brightness(1.1)}
+.b.op{color:var(--greska)}.b.go{border-color:transparent;background:none}.b.go:hover{background:var(--pov2)}
+.b:disabled{opacity:.5;cursor:default}
+label.p{display:flex;flex-direction:column;gap:.22rem;font-size:.8125rem;color:var(--tx2);min-width:0}
+input:where(:not([type=checkbox]):not([type=color])),select,textarea{width:100%;border:1px solid var(--lin2);background:var(--pov);border-radius:var(--r);padding:.45rem .6rem;min-height:2.5rem;color:var(--tx);font-size:.9375rem}
+input[type=color]{width:3.4rem;height:2.5rem;padding:.2rem;border:1px solid var(--lin2);border-radius:var(--r);background:var(--pov)}
+input[type=checkbox]{flex:none;width:1.1rem;height:1.1rem;accent-color:var(--a)}
+label.c{display:flex;gap:.5rem;align-items:center;min-height:2.5rem}
+input.los{border-color:var(--greska);box-shadow:0 0 0 1px var(--greska)}
+/* okvir */
+#vrh{background:var(--pov);border-bottom:1px solid var(--lin);border-top:4px solid var(--firma);position:sticky;top:0;z-index:20}
+#vrh .in{display:flex;align-items:center;gap:1rem;max-width:1500px;margin:auto;padding:.5rem 1.25rem;min-height:3.6rem}
+.znak{display:flex;align-items:center;gap:.55rem;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.znak img{max-height:2.1rem;max-width:7.5rem;object-fit:contain}
+nav{display:flex;gap:.15rem}
+nav a{color:var(--tx2);text-decoration:none;padding:.5rem .8rem;border-radius:var(--r);font-weight:550}
+nav a:hover{background:var(--pov2);color:var(--tx)}
+nav a.on{color:var(--a-ink);box-shadow:inset 0 -2px 0 var(--a-ink);border-radius:var(--r) var(--r) 0 0}
+#izborF{width:auto;max-width:15rem;font-weight:600}
+main{max-width:1500px;margin:auto;padding:1.25rem}
+.demo{background:var(--upoz);color:var(--upoz-tx);font-size:.8125rem;padding:.4rem 1.25rem;display:flex;gap:.7rem;align-items:center;justify-content:center;flex-wrap:wrap}
+.demo select{width:auto;min-height:2rem;padding:.2rem .5rem;font-size:.8125rem}
+/* saldo */
+.zag{display:flex;align-items:flex-end;gap:1rem 2.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.saldo{display:flex;gap:2.5rem}
+.saldo div span{display:block;font-size:.8125rem;color:var(--tx2)}
+.saldo b{font-size:1.75rem;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.saldo i{font-style:normal;font-size:.8125rem;color:var(--tx2)}
+.alat{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem}
+.alat select,.alat input{width:auto}.alat input[type=checkbox]{min-height:0;padding:0}.alat input[type=search]{width:15rem}
+.pan{background:var(--pov);border:1px solid var(--lin);border-radius:8px}
+.pan.pad{padding:1.1rem}
+/* unos */
+form.unos{display:grid;gap:.55rem;align-items:end;padding:.8rem;margin-bottom:.8rem;border-left:4px solid var(--firma)}
+form.unos.kasa{grid-template-columns:9.2rem minmax(9rem,1.1fr) minmax(9rem,1.4fr) repeat(4,minmax(6.3rem,.75fr)) auto}
+form.unos.kartica{grid-template-columns:9.2rem minmax(12rem,2fr) repeat(4,minmax(6.8rem,.75fr)) auto}
+form.unos .izn input,.mreza .izn input{text-align:right;font-variant-numeric:tabular-nums}
+.mreza{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.mreza .ceo{grid-column:1/-1}
+/* tabela */
+.omot{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:.8125rem;font-weight:600;color:var(--tx2);text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--lin2);background:var(--pov2);white-space:nowrap}
+th.num{text-align:right}th.gr{text-align:center;border-bottom:1px solid var(--lin);color:var(--tx)}
+th button{border:0;background:none;padding:0;font-weight:600;color:inherit;font-size:inherit}
+th button:hover{color:var(--tx)}
+td{padding:.5rem .7rem;border-bottom:1px solid var(--lin);vertical-align:top}
+tbody tr[data-act]{cursor:pointer}tbody tr[data-act]:hover{background:var(--pov2)}
+tbody tr:last-child td{border-bottom:0}
+.l{border-left:1px solid var(--lin2)}
+td.s{font-weight:600}
+tr.st td{color:var(--tx2);text-decoration:line-through}tr.st .zn{text-decoration:none;display:inline-block}
+tr.pr td{background:var(--pov2);color:var(--tx2)}
+tfoot td{border-top:1px solid var(--lin2);border-bottom:0;font-weight:600;background:var(--pov2)}
+.opis{overflow-wrap:anywhere;min-width:9rem}
+.zn{font-size:.75rem;border:1px solid var(--lin2);border-radius:4px;padding:0 .35rem;color:var(--tx2);white-space:nowrap}
+.zn.dir{border-color:var(--a-ink);color:var(--a-ink)}
+.tac{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.45rem;vertical-align:-.05rem}
+.prazno{padding:2.2rem 1.2rem;text-align:center;color:var(--tx2)}.prazno .b{margin-top:.8rem}
+.tabovi{display:flex;gap:.3rem;border-bottom:1px solid var(--lin);margin:.8rem 0 1.1rem}
+.tabovi a{padding:.5rem .8rem;color:var(--tx2);text-decoration:none;font-weight:550}.tabovi a.on{color:var(--a-ink);box-shadow:inset 0 -2px 0 var(--a-ink)}
+/* modal, poruke */
+dialog{border:1px solid var(--lin2);border-radius:10px;background:var(--pov);color:var(--tx);padding:0;width:min(36rem,calc(100vw - 1.5rem));max-height:calc(100dvh - 2rem);overflow:auto}
+dialog.sir{width:min(46rem,calc(100vw - 1.5rem))}
+dialog::backdrop{background:rgba(10,18,24,.5)}
+.mz{display:flex;align-items:center;gap:1rem;padding:1rem 1.1rem .7rem}.mt{padding:.2rem 1.1rem 1.1rem}
+.mp{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem;flex-wrap:wrap}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:0}dt{color:var(--tx2)}dd{margin:0;overflow-wrap:anywhere}
+#por{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);z-index:2147483647;display:grid;gap:.5rem;width:max-content;max-width:calc(100vw - 2rem);border:0;padding:0;margin:0;background:none;top:auto;overflow:visible}
+#por div{background:#17212a;color:#fff;border-radius:var(--r);padding:.65rem 1rem}#por div.g{background:#8f1d17}
+.meni{position:relative}.meni>div{position:absolute;right:0;top:calc(100% + .35rem);background:var(--pov);border:1px solid var(--lin2);border-radius:8px;padding:.8rem;width:16rem;display:grid;gap:.7rem;box-shadow:0 8px 24px rgba(10,18,24,.16)}
+.prij{min-height:100dvh;display:grid;place-items:center;padding:1rem}.prij form{width:min(23rem,100%);display:grid;gap:.9rem;padding:1.6rem;border-top:4px solid var(--a)}
+.raz{display:grid;gap:.15rem}.raz s{color:var(--tx2)}
+.uvod ol{margin:.6rem 0 1rem;padding-left:1.3rem;line-height:1.8}
+.plutaj{display:none}.mob{display:none}
+#stampa{display:none}
+@media (max-width:1180px){form.unos.kasa{grid-template-columns:9.2rem 1fr 1.4fr auto}form.unos.kartica{grid-template-columns:9.2rem 1fr auto}
+  form.unos .izn4{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem}}
+@media (min-width:1181px){form.unos .izn4{display:contents}}
+@media (max-width:800px){
+  #vrh .in{padding:.4rem .9rem;gap:.6rem}.znak span{display:none}.znak.bez span{display:inline}
+  #izborF{flex:1;max-width:none;min-width:0}main{padding:.9rem .9rem 9.5rem}
+  nav{position:fixed;left:0;right:0;bottom:0;background:var(--pov);border-top:1px solid var(--lin);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+  nav a{flex:1;text-align:center;padding:.85rem .2rem;font-size:.8125rem}nav a.on{box-shadow:inset 0 2px 0 var(--a-ink);border-radius:0}
+  form.unos{display:none}
+  .plutaj{display:block;position:fixed;right:.9rem;bottom:calc(4.1rem + env(safe-area-inset-bottom));z-index:15;min-height:3rem;padding:.6rem 1.3rem;box-shadow:0 4px 14px rgba(10,18,24,.28)}
+  .saldo{gap:1.6rem;width:100%}.saldo b{font-size:1.32rem}
+  .alat input[type=search]{width:100%}.alat>select{flex:1}
+  .desk,.knj td.desk{display:none}.mob{display:revert}.saldo.kraj,.zag>.kraj:has(.saldo){margin-left:0;width:100%}.alat input[type=date]{flex:1}
+  /* knjiga: red postaje blok */
+  .knj thead{display:none}.knj table,.knj tbody,.knj tfoot{display:block}
+  .knj tr{display:grid;grid-template-columns:1fr auto;gap:.1rem .8rem;padding:.65rem .85rem;border-bottom:1px solid var(--lin)}
+  .knj tr:last-child{border-bottom:0}
+  .knj td{display:block;border:0!important;padding:0;background:none!important}
+  .knj td.nul{display:none}.knj td.ceo{grid-column:1/-1}.knj .opis:empty{display:none}
+  .knj td.num{text-align:left}.knj td.num.s{text-align:right}
+  .knj td[data-l]::before{content:attr(data-l);margin-right:.4rem;color:var(--tx2);font-weight:400;font-size:.8125rem}
+  .knj.tri tr{grid-template-columns:repeat(3,1fr);gap:.35rem .6rem}.knj.tri td{font-size:.875rem}.knj.tri td[data-l]::before{display:block;margin:0;font-size:.75rem}
+  .knj tr[data-act=stavka] td:nth-child(3){text-align:right}
+  .knj tr.pr,.knj tfoot tr{background:var(--pov2)}
+  .mreza.jed{grid-template-columns:1fr}
+}
+@media print{@page{size:A4 landscape;margin:12mm}body{background:#fff;color:#000}body>*:not(#stampa){display:none!important}
+  #stampa{display:block;font-size:9pt}#stampa table{font-size:8.5pt}#stampa th,#stampa td{padding:3px 6px;border:1px solid #bbb;color:#000;background:#fff}
+  #stampa thead{display:table-header-group}#stampa tr{break-inside:avoid}#stampa .g{display:flex;align-items:center;gap:12px;margin-bottom:10px}#stampa .g img{max-height:42px;max-width:150px}#stampa h1{font-size:14pt}}
+@media (prefers-reduced-motion:no-preference){.b,nav a{transition:background .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<dialog id="dlg2"></dialog>
+<div id="por" popover="manual" role="status" aria-live="polite"></div>
+<div id="stampa"></div>
+<datalist id="dl"></datalist>
+<script>
+"use strict";
+/* ===================== 1. POMOĆNE FUNKCIJE ===================== */
+const CFG = window.APP_CONFIG;
+const DEMO = !CFG.supabaseUrl;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const h = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mem = { get(k) { try { return localStorage.getItem("kasa." + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem("kasa." + k, v); } catch { } } };
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : "x" + Date.now() + Math.random().toString(16).slice(2);
+/* svi iznosi se računaju u celim parama/centima */
+const C = v => Math.round(Number(v || 0) * 100);
+function fmt(c) { const n = c < 0, a = Math.abs(c); return (n ? "−" : "") + String(Math.floor(a / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + String(a % 100).padStart(2, "0"); }
+const fmtN = c => c ? fmt(c) : "";
+/* "1.234,56" "1234,5" "1.234" "1234.56" → pare; prazno → 0; neispravno → null */
+function parsiraj(t) {
+  t = String(t ?? "").replace(/[\s\u00a0]/g, ""); if (!t) return 0;
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t) || /^\d+(,\d{1,2})?$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else if (!/^\d+\.\d{1,2}$/.test(t)) return null;
+  const c = Math.round(Number(t) * 100); return Number.isSafeInteger(c) && c < 1e15 ? c : null;
+}
+const dBg = d => { const p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d).forEach(x => p[x.type] = x.value); return `${p.year}-${p.month}-${p.day}`; };
+const danas = () => dBg(new Date());
+const fd = d => d ? d.slice(0, 10).split("-").reverse().join(".") : "";
+const fdt = t => t ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Belgrade", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(t)).replace(/\//g, ".").replace(",", "") : "";
+const niska = s => String(s ?? "").toLocaleLowerCase("sr-Latn").replace(/đ/g, "dj").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function poruka(t, g) { const p = $("#por"), d = document.createElement("div"); d.textContent = t; if (g) d.className = "g"; p.append(d); while (p.children.length > 2) p.firstChild.remove(); try { p.hidePopover(); } catch { } try { p.showPopover(); } catch { } setTimeout(() => { d.remove(); if (!p.children.length) try { p.hidePopover(); } catch { } }, g ? 6500 : 2800); }
+function greska(e) {
+  console.error(e); let m = e?.message || String(e);
+  if (e?.code === "23505") m = "Taj naziv već postoji.";
+  else if (e?.code === "42501" && /row-level|permission/.test(m)) m = "Nemate pravo na ovu radnju.";
+  else if (e?.code === "PGRST106") m = "Šema „kasa“ nije izložena: Supabase → Project Settings → Data API → Exposed schemas.";
+  else if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = "Nema veze sa bazom. Proverite internet i pokušajte ponovo.";
+  else if (/Invalid login/i.test(m)) m = "Pogrešna e-pošta ili lozinka.";
+  else if (/Email not confirmed/i.test(m)) m = "E-pošta još nije potvrđena. Otvorite link iz poruke.";
+  poruka(m, true);
+}
+const NIVO = ["Nema pristup", "Pregled", "Unos", "Unos i izmena svega"];
+
+/* ===================== 2. SLOJ PODATAKA: SUPABASE ===================== */
+function SupaApi() {
+  const sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { storageKey: "kasa-auth" } });
+  const db = sb.schema(CFG.schema || "kasa");
+  const ok = r => { if (r.error) throw r.error; return r.data; };
+  const jedan = r => { const d = ok(r); if (!d.length) throw new Error("Nije sačuvano: nemate pravo ili je neko u međuvremenu izmenio stavku. Osvežite prikaz."); return d[0]; };
+  const rpc = async (f, p) => ok(await db.rpc(f, p));
+  return {
+    async sesija() { return !!ok(await sb.auth.getSession()).session; },
+    naOporavak(f) { sb.auth.onAuthStateChange(e => { if (e === "PASSWORD_RECOVERY") setTimeout(f, 0); if (e === "SIGNED_OUT") setTimeout(() => { if (S.ja) location.reload(); }, 0); }); },
+    async prijava(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); try { await rpc("zabelezi_prijavu"); } catch (e) { console.warn(e); } },
+    async odjava() { await sb.auth.signOut({ scope: "local" }); },
+    async zaboravljena(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
+    async lozinka(password) { ok(await sb.auth.updateUser({ password })); },
+    async ja() {
+      const id = ok(await sb.auth.getSession()).session.user.id;
+      const [k, p, f, s] = await Promise.all([db.from("korisnici").select("*").eq("user_id", id), db.from("prava").select("*").eq("user_id", id), this.firme(), db.from("podesavanja").select("*").eq("id", 1)]);
+      return { ja: ok(k)[0], prava: ok(p), firme: f, pod: ok(s)[0] };
+    },
+    async firme() { return ok(await db.from("firme").select("*").order("redosled").order("naziv")); },
+    async kartice() { let sve = [], n = 0; for (; ;) { const d = ok(await db.from("kartice").select("*").order("naziv").order("id").range(n, n + 999)); sve = sve.concat(d); if (d.length < 1000) return sve; n += 1000; } },
+    kasa: (f, od, d) => rpc("pregled_kase", { p_firma: f, p_od: od, p_do: d }),
+    kartica: (k, od, d) => rpc("pregled_kartice", { p_kartica: k, p_od: od, p_do: d }),
+    saldaKartica: () => rpc("salda_kartica"), saldaKasa: () => rpc("salda_kasa"), izvoz: () => rpc("izvoz_svega"),
+    async unos(r) { return ok(await db.from("promene").insert({ ...r, broj: 0 }).select("broj"))[0]; },
+    async izmena(id, v, r) { return jedan(await db.from("promene").update(r).eq("id", id).eq("verzija", v).select("id")); },
+    async karticaDodaj(firma_id, naziv, napomena) { return ok(await db.from("kartice").insert({ firma_id, naziv, napomena: napomena || null }).select())[0]; },
+    async karticaIzmeni(id, p) { return jedan(await db.from("kartice").update(p).eq("id", id).select()); },
+    async firmaSacuvaj(id, p) { return id ? jedan(await db.from("firme").update(p).eq("id", id).select()) : ok(await db.from("firme").insert(p).select())[0]; },
+    async podSacuvaj(p) { return jedan(await db.from("podesavanja").update(p).eq("id", 1).select()); },
+    async korisnici() { const [k, p] = await Promise.all([db.from("korisnici").select("*").order("ime"), db.from("prava").select("*")]); return { k: ok(k), p: ok(p) }; },
+    async korisnikDodaj(email, ime, admin, lozinka) {
+      let id = await rpc("korisnik_dodaj", { p_email: email, p_ime: ime, p_admin: admin });
+      if (id) return { id, novi: false };
+      if (!lozinka) throw new Error("Nalog sa ovom e-poštom ne postoji. Upišite početnu lozinku ili ga napravite u Supabase → Authentication → Users.");
+      /* poseban klijent, da administrator ostane prijavljen */
+      const t = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "kasa-tmp" } });
+      const r = await t.auth.signUp({ email, password: lozinka });
+      if (r.error) throw /not allowed|disabled/i.test(r.error.message) ? new Error("Registracija je isključena u Supabase-u (preporučeno). Napravite nalog: Authentication → Users → Add user, pa ga ovde dodajte ponovo.") : r.error;
+      id = await rpc("korisnik_dodaj", { p_email: email, p_ime: ime, p_admin: admin });
+      if (!id) throw new Error("Nalog nije napravljen."); return { id, novi: true };
+    },
+    async korisnikSacuvaj(id, p, prava) { jedan(await db.from("korisnici").update(p).eq("user_id", id).select("user_id")); if (prava.length) ok(await db.from("prava").upsert(prava, { onConflict: "user_id,firma_id" })); },
+    async log(f, od, n) {
+      let q = db.from("dnevnik").select("*").order("id", { ascending: false }).range(od, od + n - 1);
+      if (f.zapis) q = q.eq("zapis_id", f.zapis); if (f.firma) q = q.eq("firma_id", f.firma); if (f.user) q = q.eq("user_id", f.user);
+      if (f.akcija) q = q.eq("akcija", f.akcija); if (f.tabela) q = q.eq("tabela", f.tabela);
+      if (f.od) q = q.gte("vreme", new Date(f.od + "T00:00:00").toISOString()); if (f.do) q = q.lte("vreme", new Date(f.do + "T23:59:59.999").toISOString());
+      return ok(await q);
+    }
+  };
+}
+
+/* ===================== 3. SLOJ PODATAKA: DEMO (samo u ovom pregledaču) ===================== */
+function DemoApi() {
+  const K = "kasa.demo1"; let D, ko;
+  const kopija = x => JSON.parse(JSON.stringify(x));
+  const snimi = () => { try { localStorage.setItem(K, JSON.stringify(D)); } catch { } };
+  const ja = () => D.korisnici.find(k => k.user_id === ko);
+  const niv = (f, m) => { const j = ja(); if (j.admin) return 3; if (!j.aktivan || !D.firme.find(x => x.id === f)?.aktivna) return 0; const p = D.prava.find(p => p.user_id === ko && p.firma_id === f); return p ? (m === "bilo" ? Math.max(p.kasa, p.kartice) : p[m]) : 0; };
+  const zab = (u, t = "Nemate pravo na ovu radnju.") => { if (!u) throw new Error(t); };
+  const kn = id => D.kartice.find(k => k.id === id)?.naziv ?? null;
+  const dop = (t, o) => { if (!o) return null; o = kopija(o); if ("logo" in o && o.logo) o.logo = "slika"; if (t === "promene") o.kartica = kn(o.kartica_id); if (t === "prava") { o.korisnik = D.korisnici.find(k => k.user_id === o.user_id)?.ime; o.firma = D.firme.find(f => f.id === o.firma_id)?.naziv; } return o; };
+  const log = (tabela, akcija, s, n, vreme) => { const b = n || s || {}; if (s && n && JSON.stringify({ ...s, verzija: 0, izmenjeno: 0, izmenio_ime: 0 }) === JSON.stringify({ ...n, verzija: 0, izmenjeno: 0, izmenio_ime: 0 })) return; D.dnevnik.push({ id: D.dnevnik.length + 1, vreme: vreme || new Date().toISOString(), user_id: ko, korisnik: ja().ime, tabela, akcija, zapis_id: b.id || b.user_id || null, firma_id: tabela === "firme" ? b.id : b.firma_id || null, staro: dop(tabela, s), novo: dop(tabela, n) }); };
+  const provera = (n, s) => {
+    const f = D.firme.find(x => x.id === n.firma_id), z = f.zakljucano_do;
+    zab(n.datum <= danas(), "Datum ne može biti u budućnosti.");
+    zab(!(z && (n.datum <= z || (s && s.datum <= z))), `Period do ${fd(z)} je zaključan za ovu firmu.`);
+    if (n.kartica_id && n.kartica_id !== s?.kartica_id) zab(D.kartice.find(k => k.id === n.kartica_id).aktivna, "Kartica nije aktivna.");
+  };
+  const dodaj = (r, vreme) => {
+    provera(r); const n = { id: uid(), kartica_id: null, opis: "", rsd_ulaz: 0, rsd_izlaz: 0, eur_ulaz: 0, eur_izlaz: 0, ...r, broj: 1 + Math.max(0, ...D.promene.filter(p => p.firma_id === r.firma_id && p.izvor === r.izvor).map(p => p.broj)), stornirano: false, storno_razlog: null, verzija: 1, kreirao: ko, kreirao_ime: ja().ime, kreirano: vreme || new Date().toISOString(), izmenio_ime: null, izmenjeno: null };
+    D.promene.push(n); log("promene", "unos", null, n, vreme); return n;
+  };
+  const jedinstven = (niz, naziv, id) => zab(!niz.some(x => x.id !== id && x.naziv.trim().toLowerCase() === naziv.trim().toLowerCase()), "Taj naziv već postoji.");
+  function seme() {
+    D = { pod: { id: 1, naziv: CFG.naziv, boja: "#1f5673", logo: null }, firme: [], korisnici: [], prava: [], kartice: [], promene: [], dnevnik: [] };
+    const k = (id, ime, admin) => D.korisnici.push({ user_id: id, email: id + "@demo.local", ime, admin, aktivan: true });
+    k("admin", "Administrator", true); k("blagajnik", "Blagajnik – Firma A"); k("kartice", "Samo kartice – A i B"); ko = "admin";
+    [["Firma A", "#1f5673"], ["Firma B", "#8a4b16"], ["Firma C", "#3f6b2f"]].forEach(([naziv, boja], i) => D.firme.push({ id: "f" + i, naziv, boja, logo: null, redosled: i, aktivna: true, zakljucano_do: null }));
+    D.prava.push({ user_id: "blagajnik", firma_id: "f0", kasa: 2, kartice: 2 }, { user_id: "kartice", firma_id: "f0", kasa: 0, kartice: 1 }, { user_id: "kartice", firma_id: "f1", kasa: 0, kartice: 2 });
+    const kart = (f, naziv) => { const x = { id: uid(), firma_id: f, naziv, napomena: null, aktivna: true }; D.kartice.push(x); return x.id; };
+    const dan = n => dBg(new Date(Date.now() - n * 864e5)), vr = n => new Date(Date.now() - n * 864e5 - 36e5).toISOString();
+    ["f0", "f1", "f2"].forEach((f, i) => {
+      const [a, b, c, d] = ["Kupac 1", "Kupac 2", "Dobavljač – delovi", "Pozajmica – Osoba X"].map(n => kart(f, n));
+      const u = (n, izvor, kartica_id, opis, x) => dodaj({ firma_id: f, izvor, datum: dan(n), kartica_id, opis, ...x }, vr(n)), m = i + 1;
+      u(40, "kasa", null, "Početno stanje", { rsd_ulaz: 250000 * m, eur_ulaz: 3200 * m });
+      u(38, "kartica", a, "Početno dugovanje", { eur_izlaz: 1850 }); u(33, "kasa", a, "Uplata duga", { eur_ulaz: 600 });
+      u(25, "kasa", c, "Delovi, avans", { rsd_izlaz: 84500 }); u(16, "kartica", c, "Preuzeti delovi", { rsd_ulaz: 121300 });
+      u(12, "kasa", null, "Zamena evra u dinare", { rsd_ulaz: 58550, eur_izlaz: 500 }); u(8, "kasa", d, "Pozajmica", { eur_izlaz: 1000 });
+      u(5, "kasa", null, "Gorivo", { rsd_izlaz: 14320.5 }); u(3, "kartica", b, "Dogovorena usluga", { rsd_izlaz: 96000 }); u(1, "kasa", b, "Delimična uplata", { rsd_ulaz: 40000 });
+    });
+  }
+  try { D = JSON.parse(localStorage.getItem(K)); } catch { }
+  if (!D?.firme) { seme(); snimi(); }
+  ko = mem.get("demoKo") || "admin"; if (!D.korisnici.some(k => k.user_id === ko)) ko = "admin";
+  const zbir = (r, z) => r.filter(p => !p.stornirano).reduce((s, p) => ({ rsd: s.rsd + z * (C(p.rsd_ulaz) - C(p.rsd_izlaz)), eur: s.eur + z * (C(p.eur_ulaz) - C(p.eur_izlaz)) }), { rsd: 0, eur: 0 });
+  const uDin = o => ({ rsd: o.rsd / 100, eur: o.eur / 100 });
+  const knj = (sve, od, d, z) => ({ pocetno: uDin(zbir(od ? sve.filter(p => p.datum < od) : [], z)), trenutno: uDin(zbir(sve, z)), redovi: sve.filter(p => (!od || p.datum >= od) && (!d || p.datum <= d)).map(p => ({ ...p, kartica: kn(p.kartica_id) })).sort((a, b) => a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.kreirano < b.kreirano ? -1 : a.kreirano > b.kreirano ? 1 : a.broj - b.broj) });
+  const api = {
+    demoKo: () => ko, demoLista: () => D.korisnici, demoPromeni(x) { ko = x; mem.set("demoKo", x); }, demoReset() { seme(); snimi(); mem.set("demoKo", "admin"); },
+    async sesija() { return true; }, naOporavak() { }, async odjava() { }, async lozinka() { throw new Error("U demo režimu nema lozinki."); },
+    async ja() { return kopija({ ja: ja(), prava: D.prava.filter(p => p.user_id === ko), firme: await api.firme(), pod: D.pod }); },
+    async firme() { return kopija(D.firme.filter(f => niv(f.id, "bilo") > 0)).sort((a, b) => a.redosled - b.redosled || a.naziv.localeCompare(b.naziv)); },
+    async kartice() { return kopija(D.kartice.filter(k => niv(k.firma_id, "bilo") > 0)); },
+    async kasa(f, od, d) { zab(niv(f, "kasa") > 0, "Nemate pristup kasi ove firme."); return kopija(knj(D.promene.filter(p => p.firma_id === f && p.izvor === "kasa"), od, d, 1)); },
+    async kartica(id, od, d) { const k = D.kartice.find(k => k.id === id); zab(k && niv(k.firma_id, "kartice") > 0, "Nemate pristup ovoj kartici."); return kopija({ kartica: k, ...knj(D.promene.filter(p => p.kartica_id === id), od, d, -1) }); },
+    async saldaKartica() { return D.kartice.filter(k => niv(k.firma_id, "kartice") > 0).map(k => { const r = D.promene.filter(p => p.kartica_id === k.id && !p.stornirano), s = x => r.reduce((a, p) => a + C(p[x]), 0) / 100; return { ...k, rsd_zad: s("rsd_izlaz"), rsd_raz: s("rsd_ulaz"), eur_zad: s("eur_izlaz"), eur_raz: s("eur_ulaz"), zadnja: r.map(p => p.datum).sort().pop() || null }; }); },
+    async saldaKasa() { return D.firme.filter(f => niv(f.id, "kasa") > 0).map(f => { const r = D.promene.filter(p => p.firma_id === f.id && p.izvor === "kasa"); return { firma_id: f.id, ...uDin(zbir(r, 1)), zadnja: r.filter(p => !p.stornirano).map(p => p.datum).sort().pop() || null }; }); },
+    async izvoz() { zab(ja().admin); return D.promene.map(p => ({ firma: D.firme.find(f => f.id === p.firma_id).naziv, kartica: kn(p.kartica_id), ...p })); },
+    async unos(r) { zab(niv(r.firma_id, r.izvor === "kasa" ? "kasa" : "kartice") >= 2); const n = dodaj(r); snimi(); return n; },
+    async izmena(id, v, r) { const p = D.promene.find(x => x.id === id), n = niv(p.firma_id, p.izvor === "kasa" ? "kasa" : "kartice"); zab(n === 3 || (n === 2 && p.kreirao === ko && dBg(new Date(p.kreirano)) === danas())); zab(p.verzija === v && !p.stornirano, "Neko je u međuvremenu izmenio stavku. Osvežite prikaz."); const s = kopija(p), nn = { ...p, ...r }; provera(nn, s); Object.assign(p, nn, { verzija: v + 1, izmenio_ime: ja().ime, izmenjeno: new Date().toISOString() }); log("promene", r.stornirano ? "storno" : "izmena", s, p); snimi(); },
+    async karticaDodaj(firma_id, naziv, napomena) { zab(niv(firma_id, "bilo") >= 2); jedinstven(D.kartice.filter(k => k.firma_id === firma_id), naziv); const k = { id: uid(), firma_id, naziv: naziv.trim(), napomena: napomena || null, aktivna: true }; D.kartice.push(k); log("kartice", "unos", null, k); snimi(); return kopija(k); },
+    async karticaIzmeni(id, p) { const k = D.kartice.find(k => k.id === id); zab(niv(k.firma_id, "kartice") === 3); if (p.naziv) jedinstven(D.kartice.filter(x => x.firma_id === k.firma_id), p.naziv, id); const s = kopija(k); Object.assign(k, p); log("kartice", "izmena", s, k); snimi(); },
+    async firmaSacuvaj(id, p) { zab(ja().admin); jedinstven(D.firme, p.naziv, id); let f = D.firme.find(f => f.id === id); const s = f && kopija(f); if (f) Object.assign(f, p); else D.firme.push(f = { id: uid(), logo: null, ...p }); log("firme", s ? "izmena" : "unos", s, f); snimi(); return f; },
+    async podSacuvaj(p) { zab(ja().admin); const s = kopija(D.pod); Object.assign(D.pod, p); log("podesavanja", "izmena", s, D.pod); snimi(); return kopija(D.pod); },
+    async korisnici() { zab(ja().admin); return kopija({ k: D.korisnici, p: D.prava }); },
+    async korisnikDodaj(email, ime, admin) { zab(ja().admin); zab(!D.korisnici.some(k => k.email === email.toLowerCase()), "Korisnik sa ovom e-poštom već postoji."); const k = { user_id: uid(), email: email.toLowerCase(), ime, admin, aktivan: true }; D.korisnici.push(k); log("korisnici", "unos", null, k); snimi(); return { id: k.user_id, novi: true }; },
+    async korisnikSacuvaj(id, p, prava) { zab(ja().admin); const k = D.korisnici.find(k => k.user_id === id), s = kopija(k); zab((p.admin && p.aktivan) || D.korisnici.some(x => x.user_id !== id && x.admin && x.aktivan), "Mora da postoji bar jedan aktivan administrator."); Object.assign(k, p); log("korisnici", "izmena", s, k); prava.forEach(n => { const o = D.prava.find(x => x.user_id === id && x.firma_id === n.firma_id); if (o) { const st = kopija(o); Object.assign(o, n); log("prava", "izmena", st, o); } else { D.prava.push(n); log("prava", "unos", null, n); } }); snimi(); },
+    async log(f, od, n) { zab(ja().admin); return kopija(D.dnevnik.slice().reverse().filter(l => (!f.zapis || l.zapis_id === f.zapis) && (!f.firma || l.firma_id === f.firma) && (!f.user || l.user_id === f.user) && (!f.akcija || l.akcija === f.akcija) && (!f.tabela || l.tabela === f.tabela) && (!f.od || dBg(new Date(l.vreme)) >= f.od) && (!f.do || dBg(new Date(l.vreme)) <= f.do)).slice(od, od + n)); }
+  };
+  return api;
+}
+
+/* ===================== 4. STANJE, PRAVA, IZGLED ===================== */
+let api;
+const S = { ja: null, prava: [], firme: [], pod: { naziv: CFG.naziv, boja: "#1f5673" }, kartice: [], firma: mem.get("firma"), per: { kasa: "mesec", kartica: "sve" }, od: "", do: "", storno: false, tr: "", sort: { k: "naziv", s: 1 }, kf: { sve: false, saldo: "svi", neakt: false, tr: "" }, lf: {}, tok: 0, d: null };
+const nivo = (f, m) => { if (!S.ja?.aktivan) return 0; if (S.ja.admin) return 3; const p = S.prava.find(p => p.firma_id === f); return p ? p[m] : 0; };
+const firma = id => S.firme.find(f => f.id === (id || S.firma));
+const modPrava = r => r.izvor === "kasa" ? "kasa" : "kartice";
+const mozeMenjati = r => { const n = nivo(r.firma_id, modPrava(r)), z = firma(r.firma_id)?.zakljucano_do; return !r.stornirano && !(z && r.datum <= z) && (n === 3 || (n === 2 && r.kreirao === S.ja.user_id && dBg(new Date(r.kreirano)) === danas())); };
+const vidiKasu = () => S.firme.some(f => nivo(f.id, "kasa")), vidiKart = () => S.firme.some(f => nivo(f.id, "kartice"));
+function izgled() {
+  const r = document.documentElement, b = S.pod.boja || "#1f5673", t = mem.get("tema") || "auto";
+  const lum = b.match(/\w\w/g).map(x => parseInt(x, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+  r.style.setProperty("--a", b); r.style.setProperty("--a-txt", lum > .3 ? "#10181e" : "#fff"); r.style.setProperty("--firma", firma()?.boja || b);
+  r.dataset.tema = t === "tamna" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches) ? "tamna" : "svetla";
+  r.style.fontSize = (mem.get("font") || "16") + "px"; document.title = S.pod.naziv;
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", izgled);
+const znak = () => `<div class="znak ${S.pod.logo ? "" : "bez"}">${S.pod.logo ? `<img src="${h(S.pod.logo)}" alt="">` : ""}<span>${h(S.pod.naziv)}</span></div>`;
+
+/* ===================== 5. PRIJAVA I OKVIR ===================== */
+function ekranPrijava() {
+  try { const p = JSON.parse(mem.get("pod")); if (p) S.pod = p; } catch { } izgled();
+  $("#app").innerHTML = `<div class="prij"><form class="pan" data-f="prijava">${znak()}
+    <label class="p">E-pošta<input name="email" type="email" autocomplete="username" required></label>
+    <label class="p">Lozinka<input name="loz" type="password" autocomplete="current-password" required></label>
+    <button class="b gl">Prijavi se</button><button type="button" class="b go" data-act="zaboravljena">Zaboravljena lozinka</button></form></div>`;
+}
+async function pokreni() {
+  try {
+    Object.assign(S, await api.ja());
+    if (!S.ja || !S.ja.aktivan) { izgled(); $("#app").innerHTML = `<div class="prij"><div class="pan pad"><h1>Nemate pristup</h1><p>Nalog postoji, ali mu nisu dodeljena prava za ovu aplikaciju. Obratite se administratoru.</p><button class="b" data-act="odjava">Odjavi se</button></div></div>`; return; }
+    if (!DEMO) mem.set("pod", JSON.stringify(S.pod));
+    S.kartice = await api.kartice();
+    if (!firma()) S.firma = (S.firme.find(f => f.aktivna) || S.firme[0])?.id || null;
+    okvir(); ruta();
+  } catch (e) { greska(e); if (!$("#app").innerHTML) $("#app").innerHTML = `<div class="prij"><div class="pan pad"><h1>Aplikacija se nije učitala</h1><p>${h(e.message)}</p><button class="b" data-act="ponovo">Pokušaj ponovo</button></div></div>`; }
+}
+function okvir() {
+  izgled(); const n = [];
+  if (S.firme.length > 1) n.push(["pregled", "Pregled"]); if (vidiKasu()) n.push(["kasa", "Kasa"]); if (vidiKart()) n.push(["kartice", "Kartice"]);
+  if (S.ja.admin) n.push(["log", "Log"], ["admin", "Administracija"]);
+  $("#app").innerHTML = `${DEMO ? `<div class="demo"><span><b>Demo</b><span class="desk"> – podaci su izmišljeni i ostaju u ovom pregledaču.</span></span><label>Prikaži kao: <select data-ch="demoKo">${api.demoLista().map(k => `<option value="${h(k.user_id)}" ${k.user_id === api.demoKo() ? "selected" : ""}>${h(k.ime)}</option>`).join("")}</select></label></div>` : ""}
+  <header id="vrh"><div class="in">${znak()}
+    ${S.firme.length ? `<select id="izborF" data-ch="firma" aria-label="Firma">${S.firme.map(f => `<option value="${h(f.id)}" ${f.id === S.firma ? "selected" : ""}>${h(f.naziv)}${f.aktivna ? "" : " (neaktivna)"}</option>`).join("")}</select>` : ""}
+    <nav>${n.map(([k, t]) => `<a href="#${k}" data-n="${k}">${k === "admin" ? `<span class="desk">Administracija</span><span class="mob">Admin</span>` : t}</a>`).join("")}</nav>
+    <div class="meni kraj"><button class="b go" data-act="meni" aria-haspopup="true" aria-label="Moj nalog i podešavanja"><span class="desk">${h(S.ja.ime.split(/\s+/)[0])} ▾</span><span class="mob">☰</span></button></div></div></header><main id="m"></main>`;
+}
+function meni() {
+  const m = $(".meni"); if ($("div", m)) return $("div", m).remove(); const t = mem.get("tema") || "auto", f = mem.get("font") || "16", o = (v, s, x) => `<option value="${v}" ${v === s ? "selected" : ""}>${x}</option>`;
+  m.insertAdjacentHTML("beforeend", `<div><b>${h(S.ja.ime)}</b><label class="p">Tema<select data-ch="tema">${o("auto", t, "Kao na uređaju")}${o("svetla", t, "Svetla")}${o("tamna", t, "Tamna")}</select></label>
+  <label class="p">Veličina slova<select data-ch="font">${o("15", f, "Manja")}${o("16", f, "Normalna")}${o("18", f, "Veća")}${o("20", f, "Najveća")}</select></label>
+  ${DEMO ? `<button class="b" data-act="demoReset">Vrati demo podatke</button>` : `<button class="b" data-act="lozinka">Promeni lozinku</button><button class="b" data-act="odjava">Odjavi se</button>`}</div>`);
+}
+function ruta() {
+  if (!S.ja || !$("#m")) return; let [v, x] = location.hash.slice(1).split("/");
+  const dozv = { pregled: S.firme.length > 1, kasa: vidiKasu(), kartice: vidiKart(), kartica: vidiKart(), log: S.ja.admin, admin: S.ja.admin };
+  if (!dozv[v]) { v = !S.firme.length && S.ja.admin ? "admin" : vidiKasu() ? "kasa" : "kartice"; x = undefined; try { history.replaceState(null, "", "#" + v); } catch { } }
+  if (S.v !== v + x) { S.tr = ""; scrollTo(0, 0); } S.v = v + x; S.ek = v; S.ekx = x;
+  $$("nav a").forEach(a => a.classList.toggle("on", a.dataset.n === (v === "kartica" ? "kartice" : v)));
+  $("#izborF")?.toggleAttribute("hidden", ["log", "admin", "pregled"].includes(v));
+  const t = ++S.tok; Promise.resolve(({ pregled: ePregled, kasa: eKasa, kartice: eKartice, kartica: eKartica, log: eLog, admin: eAdmin })[v](t, x)).catch(greska);
+}
+const vazi = t => t === S.tok;
+const osvezi = () => ruta();
+function postaviFirmu(id) { S.firma = id; mem.set("firma", id); const s = $("#izborF"); if (s) s.value = id; izgled(); }
+
+/* ===================== 6. PERIOD, UNOS, KNJIGA ===================== */
+function period(m) {
+  const d = danas(), g = +d.slice(0, 4), me = +d.slice(5, 7), z = n => String(n).padStart(2, "0"), kr = (y, x) => `${y}-${z(x)}-${z(new Date(y, x, 0).getDate())}`;
+  switch (S.per[m]) { case "danas": return [d, d]; case "mesec": return [`${g}-${z(me)}-01`, null]; case "prosli": { const y = me === 1 ? g - 1 : g, x = me === 1 ? 12 : me - 1; return [`${y}-${z(x)}-01`, kr(y, x)]; } case "godina": return [`${g}-01-01`, null]; case "izbor": return [S.od || null, S.do || null]; default: return [null, null]; }
+}
+const periodTekst = m => { const [a, b] = period(m); return !a && !b ? "Sve promene" : `${a ? "od " + fd(a) : ""} ${b ? "do " + fd(b) : "do " + fd(danas())}`.trim(); };
+const alatPeriod = m => `<select data-ch="per" data-m="${m}" aria-label="Period">${[["danas", "Danas"], ["mesec", "Ovaj mesec"], ["prosli", "Prošli mesec"], ["godina", "Ova godina"], ["sve", "Sve promene"], ["izbor", "Izaberi period"]].map(([v, t]) => `<option value="${v}" ${S.per[m] === v ? "selected" : ""}>${t}</option>`).join("")}</select>
+  ${S.per[m] === "izbor" ? `<input type="date" data-ch="od" value="${S.od}" aria-label="Od datuma"><input type="date" data-ch="do" value="${S.do}" aria-label="Do datuma">` : ""}
+  <input type="search" data-in="tr" placeholder="Traži u prikazu" value="${h(S.tr)}" aria-label="Traži">
+  <label class="c"><input type="checkbox" data-ch="storno" ${S.storno ? "checked" : ""}> Stornirane</label>
+  <span class="red kraj"><button class="b" data-act="xls">Excel</button><button class="b" data-act="stampa">Štampa / PDF</button></span>`;
+/* par kolona [naziv, polje] za svaku valutu; na kartici je zaduženje = izlaz, razduženje = ulaz */
+const KOL = { kasa: [["Ulaz", "ulaz"], ["Izlaz", "izlaz"]], kartica: [["Zaduženje", "izlaz"], ["Razduženje", "ulaz"]] };
+function polja(m, r = {}, modal) {
+  const izn = ["rsd", "eur"].flatMap(v => KOL[m].map(([t, p]) => `<label class="p izn">${v.toUpperCase()} ${t.toLowerCase()}<input name="${v}_${p}" inputmode="decimal" autocomplete="off" data-izn value="${fmtN(C(r[v + "_" + p]))}"></label>`)).join("");
+  return `<label class="p">Datum<input type="date" name="datum" max="${danas()}" value="${r.datum || S.datum || danas()}" required></label>
+  ${m === "kasa" ? `<label class="p">Kartica <input name="kartica" list="dl" autocomplete="off" placeholder="Bez kartice" value="${h(r.kartica || "")}"></label>` : ""}
+  <label class="p ${modal ? "ceo" : ""}">Opis<input name="opis" maxlength="500" autocomplete="off" value="${h(r.opis || "")}"></label>
+  ${modal ? izn : `<div class="izn4">${izn}</div>`}`;
+}
+const punaLista = f => { $("#dl").innerHTML = S.kartice.filter(k => k.firma_id === f && k.aktivna).sort((a, b) => a.naziv.localeCompare(b.naziv, "sr-Latn")).map(k => `<option value="${h(k.naziv)}">`).join(""); };
+const formaUnos = m => `<form class="unos pan ${m}" data-f="unos" data-m="${m}" novalidate>${polja(m)}<button class="b gl">Proknjiži</button></form>`;
+function modalUnos(m, r) {
+  modal(r ? `Izmena stavke ${oznaka(r)}` : m === "kasa" ? "Unos u kasu" : "Direktno na karticu", `${m === "kartica" && !r ? `<p class="tih mali" style="margin-top:0">Ova promena menja samo karticu. Kasa ostaje ista.</p>` : ""}<form data-f="${r ? "izmena" : "unos"}" data-m="${m}" novalidate><div class="mreza">${polja(m, r, true)}</div><div class="mp"><button type="button" class="b" data-act="zatvori">Odustani</button><button class="b gl">${r ? "Sačuvaj izmenu" : "Proknjiži"}</button></div></form>`);
+  if (r) S.red = r;
+}
+const oznaka = r => (r.izvor === "kasa" ? "K-" : "D-") + r.broj;
+async function citajFormu(f, m, firmaId, stara) {
+  const los = (n, t) => { const e = f.elements[n]; e.classList.add("los"); e.focus(); e.addEventListener("input", () => e.classList.remove("los"), { once: true }); poruka(t, true); return null; };
+  const v = {}; let zb = 0, datum = f.elements.datum.value;
+  if (!datum || datum > danas()) return los("datum", "Izaberite datum koji nije u budućnosti.");
+  for (const n of ["rsd_ulaz", "rsd_izlaz", "eur_ulaz", "eur_izlaz"]) { const c = parsiraj(f.elements[n].value); if (c === null) return los(n, "Neispravan iznos. Primer: 1.234,56"); v[n] = c; zb += c; }
+  if (!zb) return los(m === "kasa" ? "rsd_ulaz" : "rsd_izlaz", "Upišite bar jedan iznos.");
+  for (const x of ["rsd", "eur"]) if (v[x + "_ulaz"] && v[x + "_izlaz"]) return los(x + "_izlaz", `Ista stavka ne može imati i ${m === "kasa" ? "ulaz i izlaz" : "zaduženje i razduženje"} u istoj valuti.`);
+  const opis = f.elements.opis.value.trim(); if (m === "kartica" && !opis) return los("opis", "Za promenu mimo kase opis je obavezan.");
+  const r = { datum, opis }; for (const n in v) r[n] = v[n] / 100;
+  if (m === "kasa") {
+    const nz = f.elements.kartica.value.trim(); r.kartica_id = null;
+    if (nz) {
+      if (stara && stara.kartica === nz) r.kartica_id = stara.kartica_id;
+      else {
+        const k = S.kartice.find(k => k.firma_id === firmaId && k.naziv.toLocaleLowerCase() === nz.toLocaleLowerCase());
+        if (k && !k.aktivna) return los("kartica", "Ova kartica nije aktivna.");
+        if (k) r.kartica_id = k.id;
+        else { if (!await pitaj("Nova kartica", `Kartica „${nz}“ ne postoji u firmi ${firma(firmaId).naziv}. Otvoriti je?`, "Otvori karticu")) return null; const n = await api.karticaDodaj(firmaId, nz); S.kartice.push(n); punaLista(firmaId); r.kartica_id = n.id; }
+      }
+    }
+    for (const x of ["rsd", "eur"]) { const s0 = C(S.d?.trenutno?.[x]), dl = v[x + "_ulaz"] - v[x + "_izlaz"] - (stara ? C(stara[x + "_ulaz"]) - C(stara[x + "_izlaz"]) : 0); if (dl < 0 && s0 + dl < 0 && !await pitaj("Kasa ide u minus", `Posle ove stavke u kasi bi bilo ${fmt(s0 + dl)} ${x.toUpperCase()}. Gotovina ne može biti manja od nule, pa verovatno nedostaje neki ulaz.`, "Ipak proknjiži")) return null; }
+  }
+  return r;
+}
+/* knjiga: isti format za kasu i karticu */
+function redoviKnjige(m, d) {
+  const z = m === "kasa" ? 1 : -1; let s = { rsd: C(d.pocetno.rsd), eur: C(d.pocetno.eur) };
+  return d.redovi.map(r => { const x = { r }; for (const v of ["rsd", "eur"]) { if (!r.stornirano) s[v] += z * (C(r[v + "_ulaz"]) - C(r[v + "_izlaz"])); x[v] = s[v]; } return x; });
+}
+function filtrirani(m) { const t = niska(S.tr); return redoviKnjige(m, S.d).filter(({ r }) => (S.storno || !r.stornirano) && (!t || niska([r.kartica, r.opis, oznaka(r), fd(r.datum), ...["rsd_ulaz", "rsd_izlaz", "eur_ulaz", "eur_izlaz"].map(n => fmtN(C(r[n])))].join(" ")).includes(t))); }
+const zbirovi = l => { const o = {}; for (const n of ["rsd_ulaz", "rsd_izlaz", "eur_ulaz", "eur_izlaz"]) o[n] = l.reduce((s, { r }) => s + (r.stornirano ? 0 : C(r[n])), 0); return o; };
+function crtajKnjigu(m) {
+  const o = $("#knj"); if (!o) return; const l = filtrirani(m), K = KOL[m], V = ["rsd", "eur"], [od] = period(m), z = zbirovi(l), ks = m === "kasa";
+  if (!l.length && !(od && (S.d.pocetno.rsd || S.d.pocetno.eur))) { o.innerHTML = `<div class="prazno">${S.d.redovi.length ? "Nijedna stavka ne odgovara filteru." : "Nema promena u ovom periodu."}</div>`; return; }
+  const gl = `<thead><tr><th rowspan="2">Br.</th><th rowspan="2">Datum</th>${ks ? `<th rowspan="2">Kartica</th>` : `<th rowspan="2">Izvor</th>`}<th rowspan="2">Opis</th><th colspan="3" class="gr l">Dinari (RSD)</th><th colspan="3" class="gr l">Evri (EUR)</th></tr><tr>${V.map(() => `<th class="num l">${K[0][0]}</th><th class="num">${K[1][0]}</th><th class="num">Saldo</th>`).join("")}</tr></thead>`;
+  const red = ({ r, ...s }) => `<tr class="${r.stornirano ? "st" : ""}" data-act="stavka" data-id="${h(r.id)}" tabindex="0"><td class="tih desk">${oznaka(r)}</td><td>${fd(r.datum)}<span class="mob tih mali"> · ${oznaka(r)}</span></td>
+    ${ks ? `<td>${h(r.kartica || "")}${r.stornirano ? ` <span class="zn">Stornirano</span>` : ""}</td>` : `<td><span class="zn ${r.izvor === "kartica" ? "dir" : ""}">${r.izvor === "kasa" ? "Kasa" : "Direktno"}</span>${r.stornirano ? ` <span class="zn">Stornirano</span>` : ""}</td>`}<td class="opis ceo">${h(r.opis)}</td>
+    ${V.map(v => { const dir = C(r[v + "_ulaz"]) || C(r[v + "_izlaz"]); return K.map(([t, p], i) => { const c = C(r[v + "_" + p]); return `<td class="num ${i ? "" : "l"} ${c ? "" : "nul"} ${ks ? (p === "ulaz" ? "plus" : "minus") : ""}" data-l="${v.toUpperCase()} ${t.toLowerCase()}">${fmtN(c)}</td>`; }).join("") + `<td class="num s ${dir ? "" : "nul"} ${s[v] < 0 ? "neg" : ""}" data-l="saldo">${r.stornirano ? "" : fmt(s[v])}</td>`; }).join("")}</tr>`;
+  const prenos = od ? `<tr class="pr"><td class="desk"></td><td>${fd(od)}</td><td colspan="2">Prenos iz prethodnog perioda</td>${V.map(v => `<td class="l desk"></td><td class="desk"></td><td class="num s ceo" data-l="${v.toUpperCase()}">${fmt(C(S.d.pocetno[v]))}</td>`).join("")}</tr>` : "";
+  o.innerHTML = `<table>${gl}<tbody>${l.slice().reverse().map(red).join("")}${prenos}</tbody><tfoot><tr><td colspan="4" class="ceo">Promet u prikazu (${l.filter(x => !x.r.stornirano).length})</td>${V.map(v => K.map(([t, p], i) => `<td class="num ${i ? "" : "l"} ceo ${z[v + "_" + p] ? "" : "nul"}" data-l="${v.toUpperCase()} ${t.toLowerCase()}">${fmt(z[v + "_" + p])}</td>`).join("") + `<td class="desk"></td>`).join("")}</tr></tfoot></table>`;
+}
+const saldoBlok = (d, m) => `<div class="saldo">${["rsd", "eur"].map(v => { const c = C(d.trenutno[v]); return `<div><span>${m === "kasa" ? "U kasi" : "Saldo"} ${v.toUpperCase()}</span><b class="${c < 0 ? "neg" : ""}">${fmt(c)}</b>${m === "kartica" ? `<br><i>${c > 0 ? "duguju nama" : c < 0 ? "mi dugujemo" : "izmireno"}</i>` : ""}</div>`; }).join("")}</div>`;
+
+/* ===================== 7. EKRANI ===================== */
+async function eKasa(t) {
+  if (!nivo(S.firma, "kasa")) { const f = S.firme.find(f => nivo(f.id, "kasa")); $("#m").innerHTML = `<div class="pan prazno">Nemate pristup kasi firme ${h(firma().naziv)}.<br><button class="b" data-act="uFirmu" data-id="${h(f.id)}" data-v="kasa">Otvori kasu: ${h(f.naziv)}</button></div>`; return; }
+  const f = firma(), d = await api.kasa(f.id, ...period("kasa")); if (!vazi(t)) return; S.d = d; S.dm = "kasa"; punaLista(f.id);
+  const un = nivo(f.id, "kasa") >= 2 && f.aktivna;
+  $("#m").innerHTML = `<div class="zag"><div><h1>Kasa – ${h(f.naziv)}</h1>${f.zakljucano_do ? `<span class="tih mali">Zaključano do ${fd(f.zakljucano_do)}</span>` : ""}</div><div class="kraj">${saldoBlok(d, "kasa")}</div></div>
+  ${un ? formaUnos("kasa") : ""}<div class="alat">${alatPeriod("kasa")}</div><div class="pan omot knj" id="knj"></div>${un ? `<button class="b gl plutaj" data-act="noviUnos" data-m="kasa">+ Unos</button>` : ""}`;
+  crtajKnjigu("kasa");
+}
+async function eKartica(t, id) {
+  const d = await api.kartica(id, ...period("kartica")).catch(e => { greska(e); location.hash = "kartice"; }); if (!d || !vazi(t)) return; S.d = d; S.dm = "kartica"; const k = d.kartica;
+  if (S.firma !== k.firma_id) postaviFirmu(k.firma_id); const f = firma(), un = nivo(f.id, "kartice") >= 2 && k.aktivna && f.aktivna;
+  $("#m").innerHTML = `<div class="zag"><div><a class="tih mali" href="#kartice">← Sve kartice</a><h1>${h(k.naziv)}${k.aktivna ? "" : ` <span class="zn">Neaktivna</span>`}</h1><span class="tih mali"><span class="tac" style="background:${h(f.boja)}"></span>${h(f.naziv)}${k.napomena ? " · " + h(k.napomena) : ""}</span></div>
+  ${nivo(f.id, "kartice") === 3 ? `<button class="b" data-act="karticaUredi" data-id="${h(k.id)}">Uredi karticu</button>` : ""}<div class="kraj">${saldoBlok(d, "kartica")}</div></div>
+  ${un ? formaUnos("kartica") : ""}<div class="alat">${alatPeriod("kartica")}</div><div class="pan omot knj" id="knj"></div>
+  <p class="tih mali">Zaduženje povećava dug kartice prema nama, razduženje ga smanjuje. Uplata u kasu razdužuje karticu, isplata iz kase je zadužuje.</p>${un ? `<button class="b gl plutaj" data-act="noviUnos" data-m="kartica">+ Direktno</button>` : ""}`;
+  crtajKnjigu("kartica");
+}
+async function eKartice(t) {
+  const d = await api.saldaKartica(); if (!vazi(t)) return; S.salda = d.map(k => ({ ...k, rsd: C(k.rsd_zad) - C(k.rsd_raz), eur: C(k.eur_zad) - C(k.eur_raz), firma: S.firme.find(f => f.id === k.firma_id)?.naziv || "" }));
+  const fs = S.firme.filter(f => nivo(f.id, "kartice")), F = S.kf, o = (v, x, s) => `<option value="${v}" ${v === s ? "selected" : ""}>${x}</option>`; if (!nivo(S.firma, "kartice")) postaviFirmu(fs[0].id);
+  const moze = S.firme.some(f => Math.max(nivo(f.id, "kasa"), nivo(f.id, "kartice")) >= 2);
+  $("#m").innerHTML = `<div class="zag"><h1>Kartice</h1>${moze ? `<button class="b gl kraj" data-act="karticaNova">+ Nova kartica</button>` : ""}</div>
+  <div class="alat">${fs.length > 1 ? `<select data-ch="kfSve" aria-label="Firma">${o("", "Izabrana firma", F.sve ? "1" : "")}${o("1", "Sve firme", F.sve ? "1" : "")}</select>` : ""}
+  <select data-ch="kfSaldo" aria-label="Saldo">${o("svi", "Svi saldi", F.saldo)}${o("bez0", "Samo otvorene", F.saldo)}${o("plus", "Duguju nama", F.saldo)}${o("minus", "Mi dugujemo", F.saldo)}</select>
+  <select class="mob" data-ch="sortM" aria-label="Sortiranje">${[["naziv:1", "Naziv A–Š"], ["rsd:-1", "RSD: najveći prvo"], ["rsd:1", "RSD: najmanji prvo"], ["eur:-1", "EUR: najveći prvo"], ["eur:1", "EUR: najmanji prvo"], ["zadnja:-1", "Poslednja promena"]].map(([v, x]) => o(v, x, S.sort.k + ":" + S.sort.s)).join("")}</select>
+  <input type="search" data-in="kfTr" placeholder="Traži karticu" value="${h(F.tr)}" aria-label="Traži karticu"><label class="c"><input type="checkbox" data-ch="kfNeakt" ${F.neakt ? "checked" : ""}> Neaktivne</label>
+  <span class="red kraj"><button class="b" data-act="xls">Excel</button><button class="b" data-act="stampa">Štampa / PDF</button></span></div><div class="pan omot knj" id="knj"></div><p class="tih mali">Plus: duguju nama. Minus: mi dugujemo.</p>`;
+  crtajKartice();
+}
+function listaKartica() {
+  const F = S.kf, t = niska(F.tr), { k, s } = S.sort;
+  return S.salda.filter(x => (F.sve || x.firma_id === S.firma) && (F.neakt || x.aktivna) && (!t || niska(x.naziv + " " + (x.napomena || "")).includes(t)) && (F.saldo === "svi" || (F.saldo === "bez0" ? x.rsd || x.eur : F.saldo === "plus" ? x.rsd > 0 || x.eur > 0 : x.rsd < 0 || x.eur < 0)))
+    .sort((a, b) => (typeof a[k] === "number" ? a[k] - b[k] : String(a[k] || "").localeCompare(String(b[k] || ""), "sr-Latn", { numeric: true })) * s || a.naziv.localeCompare(b.naziv, "sr-Latn"));
+}
+function crtajKartice() {
+  const l = listaKartica(), o = $("#knj"), F = S.kf; if (!l.length) { o.innerHTML = `<div class="prazno">${S.salda.some(x => F.sve || x.firma_id === S.firma) ? "Nijedna kartica ne odgovara filteru." : `Firma ${h(firma().naziv)} još nema kartica.`}</div>`; return; }
+  const th = (k, t, c = "") => `<th class="${c}" aria-sort="${S.sort.k === k ? (S.sort.s > 0 ? "ascending" : "descending") : "none"}"><button data-act="sort" data-k="${k}">${t}${S.sort.k === k ? (S.sort.s > 0 ? " ↑" : " ↓") : ""}</button></th>`;
+  const z = v => l.reduce((s, x) => s + x[v], 0), c = v => l.reduce((s, x) => s + C(x[v]), 0);
+  o.innerHTML = `<table><thead><tr>${th("naziv", "Kartica")}${F.sve ? th("firma", "Firma") : ""}<th class="num l">RSD zaduženje</th><th class="num">RSD razduženje</th>${th("rsd", "RSD saldo", "num")}<th class="num l">EUR zaduženje</th><th class="num">EUR razduženje</th>${th("eur", "EUR saldo", "num")}${th("zadnja", "Poslednja promena", "l")}</tr></thead><tbody>
+  ${l.map(x => `<tr data-act="kartica" data-id="${h(x.id)}" tabindex="0"><td class="ceo"><b>${h(x.naziv)}</b>${x.aktivna ? "" : ` <span class="zn">Neaktivna</span>`}${F.sve ? `<span class="mob tih mali"> · ${h(x.firma)}</span>` : ""}</td>${F.sve ? `<td class="desk"><span class="tac" style="background:${h(firma(x.firma_id).boja)}"></span>${h(x.firma)}</td>` : ""}
+  ${["rsd", "eur"].map(v => `<td class="num l desk">${fmtN(C(x[v + "_zad"]))}</td><td class="num desk">${fmtN(C(x[v + "_raz"]))}</td><td class="num s ${x[v] < 0 ? "neg" : ""}" style="text-align:${v === "rsd" ? "inherit" : "right"}" data-l="${v.toUpperCase()}">${fmt(x[v])}</td>`).join("")}<td class="l tih desk">${fd(x.zadnja)}</td></tr>`).join("")}</tbody>
+  <tfoot><tr><td class="ceo" colspan="${F.sve ? 2 : 1}">Ukupno (${l.length})</td>${["rsd", "eur"].map(v => `<td class="num l desk">${fmt(c(v + "_zad"))}</td><td class="num desk">${fmt(c(v + "_raz"))}</td><td class="num s ${z(v) < 0 ? "neg" : ""}" data-l="${v.toUpperCase()}">${fmt(z(v))}</td>`).join("")}<td class="l desk"></td></tr></tfoot></table>`;
+  $$("td.s", o).forEach(e => { if (innerWidth > 800) e.style.textAlign = ""; });
+}
+async function ePregled(t) {
+  const [ka, kr] = await Promise.all([vidiKasu() ? api.saldaKasa() : [], vidiKart() ? api.saldaKartica() : []]); if (!vazi(t)) return;
+  const x = v => v === null ? `<td class="num tih desk">–</td>` : null, ce = (v, l) => v === null ? x(v) : `<td class="num ${v < 0 ? "neg" : ""}" data-l="${l}">${fmt(v)}</td>`;
+  const redovi = S.firme.filter(f => f.aktivna).map(f => { const k = ka.find(x => x.firma_id === f.id), kk = nivo(f.id, "kartice") ? kr.filter(x => x.firma_id === f.id) : null, s = (v, z) => kk && kk.reduce((a, c) => { const q = C(c[v + "_zad"]) - C(c[v + "_raz"]); return a + (q * z > 0 ? q * z : 0); }, 0); return { f, k, z: ["rsd", "eur"].map(v => [k ? C(k[v]) : null, s(v, 1), s(v, -1)]), zad: k?.zadnja }; });
+  $("#m").innerHTML = `<div class="zag"><h1>Pregled firmi</h1></div><div class="pan omot knj tri"><table><thead><tr><th rowspan="2">Firma</th><th colspan="3" class="gr l">Dinari (RSD)</th><th colspan="3" class="gr l">Evri (EUR)</th><th rowspan="2" class="l">Poslednja promena u kasi</th></tr><tr>${`<th class="num l">Kasa</th><th class="num">Duguju nama</th><th class="num">Mi dugujemo</th>`.repeat(2)}</tr></thead><tbody>
+  ${redovi.map(r => `<tr data-act="uFirmu" data-id="${h(r.f.id)}" data-v="${r.k ? "kasa" : "kartice"}" tabindex="0"><td class="ceo"><span class="tac" style="background:${h(r.f.boja)}"></span><b>${h(r.f.naziv)}</b></td>${[0, 1].map(i => ["kasa", "duguju nama", "mi dugujemo"].map((l, j) => ce(r.z[i][j], ["RSD", "EUR"][i] + " " + l)).join("")).join("")}<td class="l tih desk">${fd(r.zad)}</td></tr>`).join("")}</tbody></table></div><p class="tih mali">Svaka firma ima svoju kasu i svoje kartice.</p>`;
+}
+
+/* ---- log ---- */
+const TAB = { promene: "Stavka", kartice: "Kartica", firme: "Firma", korisnici: "Korisnik", prava: "Prava", podesavanja: "Izgled" }, AKC = { unos: "Unos", izmena: "Izmena", storno: "Storno", brisanje: "Brisanje", prijava: "Prijava" };
+const POLJA = { datum: "Datum", kartica: "Kartica", opis: "Opis", rsd_ulaz: "RSD ulaz", rsd_izlaz: "RSD izlaz", eur_ulaz: "EUR ulaz", eur_izlaz: "EUR izlaz", stornirano: "Stornirano", storno_razlog: "Razlog storna", naziv: "Naziv", napomena: "Napomena", aktivna: "Aktivna", boja: "Boja", logo: "Logo", redosled: "Redosled", zakljucano_do: "Zaključano do", ime: "Ime", email: "E-pošta", admin: "Administrator", aktivan: "Aktivan", korisnik: "Korisnik", firma: "Firma", kasa: "Kasa", kartice: "Kartice" };
+const vred = (p, v, t, iz) => { if (/^(rsd|eur)_/.test(p)) return fmt(C(v)); if (v === null || v === undefined || v === "") return "–"; if (v === true) return "da"; if (v === false) return "ne"; if (p === "datum" || p === "zakljucano_do") return fd(v); if (t === "prava" && (p === "kasa" || p === "kartice")) return NIVO[v]; return String(v); };
+const nazivPolja = (p, b) => b?.izvor === "kartica" && /_(ulaz|izlaz)$/.test(p) ? p.slice(0, 3).toUpperCase() + (p.endsWith("ulaz") && !p.endsWith("izlaz") ? " razduženje" : " zaduženje") : POLJA[p];
+function razlike(l) {
+  if (l.akcija === "prijava") return ""; const s = l.staro, n = l.novo, b = n || s, out = [];
+  for (const p in POLJA) { if (!(p in b)) continue; if (s && n) { if (JSON.stringify(s[p] ?? null) !== JSON.stringify(n[p] ?? null)) out.push(`<span>${nazivPolja(p, b)}: <s>${h(vred(p, s[p], l.tabela))}</s> → <b>${h(vred(p, n[p], l.tabela))}</b></span>`); } else if (b[p] !== null && b[p] !== "" && b[p] !== false && !(typeof b[p] === "number" && !b[p] && l.tabela !== "prava") && p !== "redosled") out.push(`<span>${nazivPolja(p, b)}: ${h(vred(p, b[p], l.tabela))}</span>`); }
+  return `<div class="raz mali">${out.join("")}</div>`;
+}
+const predmet = l => { const b = l.novo || l.staro || {}; return l.akcija === "prijava" ? "" : TAB[l.tabela] + (l.tabela === "promene" ? " " + oznaka(b) : l.tabela === "korisnici" ? ": " + b.ime : l.tabela === "prava" ? ": " + b.korisnik : b.naziv ? ": " + b.naziv : ""); };
+const redLoga = l => `<tr><td>${fdt(l.vreme)}</td><td>${h(l.korisnik)}</td><td>${AKC[l.akcija] || h(l.akcija)}</td><td class="ceo">${h(predmet(l))}${l.firma_id && l.tabela !== "firme" ? `<div class="tih mali">${h(S.firme.find(f => f.id === l.firma_id)?.naziv || "")}</div>` : ""}</td><td class="ceo opis">${razlike(l)}</td></tr>`;
+const LN = 100;
+async function eLog(t) {
+  const { k } = await api.korisnici(), L = S.lf, o = (v, x, s) => `<option value="${h(v)}" ${v === (s || "") ? "selected" : ""}>${h(x)}</option>`; const l = await api.log(L, 0, LN); if (!vazi(t)) return; S.log = l;
+  $("#m").innerHTML = `<div class="zag"><h1>Log promena</h1></div><div class="alat"><select data-ch="lf" data-p="firma" aria-label="Firma">${o("", "Sve firme", L.firma)}${S.firme.map(f => o(f.id, f.naziv, L.firma)).join("")}</select><select data-ch="lf" data-p="user" aria-label="Korisnik">${o("", "Svi korisnici", L.user)}${k.map(x => o(x.user_id, x.ime, L.user)).join("")}</select>
+  <select data-ch="lf" data-p="akcija" aria-label="Radnja">${o("", "Sve radnje", L.akcija)}${Object.entries(AKC).map(([v, x]) => o(v, x, L.akcija)).join("")}</select><select data-ch="lf" data-p="tabela" aria-label="Predmet">${o("", "Sve vrste", L.tabela)}${Object.entries(TAB).map(([v, x]) => o(v, x, L.tabela)).join("")}</select>
+  <input type="date" data-ch="lf" data-p="od" value="${L.od || ""}" aria-label="Od"><input type="date" data-ch="lf" data-p="do" value="${L.do || ""}" aria-label="Do"></div>
+  <div class="pan omot knj">${l.length ? `<table><thead><tr><th>Vreme</th><th>Korisnik</th><th>Radnja</th><th>Predmet</th><th>Šta je promenjeno</th></tr></thead><tbody id="lt">${l.map(redLoga).join("")}</tbody></table>` : `<div class="prazno">Nema zapisa za izabrane filtere.</div>`}</div>${l.length === LN ? `<p><button class="b" data-act="logJos">Učitaj još</button></p>` : ""}`;
+}
+
+/* ---- administracija ---- */
+async function eAdmin(t, x) {
+  x = ["firme", "korisnici", "izgled"].includes(x) ? x : "firme"; let b = "";
+  if (x === "firme") b = `<div class="red" style="margin-bottom:.8rem"><button class="b gl" data-act="firmaUredi">+ Nova firma</button></div>${S.firme.length ? `<div class="pan omot"><table><thead><tr><th>Firma</th><th>Zaključano do</th><th>Status</th></tr></thead><tbody>${S.firme.map(f => `<tr data-act="firmaUredi" data-id="${h(f.id)}" tabindex="0"><td><span class="tac" style="background:${h(f.boja)}"></span><b>${h(f.naziv)}</b></td><td>${fd(f.zakljucano_do) || "–"}</td><td>${f.aktivna ? "Aktivna" : "Neaktivna"}</td></tr>`).join("")}</tbody></table></div>` : `<div class="pan pad uvod"><h2>Prvo podešavanje</h2><ol><li>Dodajte firme. Svaka dobija svoju kasu i svoje kartice.</li><li>U kasu upišite početno stanje kao ulaz.</li><li>Dodajte korisnike i dodelite im prava po firmi.</li></ol></div>`}`;
+  if (x === "korisnici") {
+    const { k, p } = await api.korisnici(); if (!vazi(t)) return; S.kor = { k, p };
+    const op = u => u.admin ? "Administrator – sve firme" : S.firme.map(f => { const q = p.find(q => q.user_id === u.user_id && q.firma_id === f.id); return q && (q.kasa || q.kartice) ? `${h(f.naziv)}: ${[q.kasa ? "kasa – " + NIVO[q.kasa].toLowerCase() : "", q.kartice ? "kartice – " + NIVO[q.kartice].toLowerCase() : ""].filter(Boolean).join(", ")}` : ""; }).filter(Boolean).join("<br>") || "Bez prava";
+    b = `<div class="red" style="margin-bottom:.8rem"><button class="b gl" data-act="korisnikNovi">+ Novi korisnik</button></div><div class="pan omot"><table><thead><tr><th>Korisnik</th><th>Prava</th><th>Status</th></tr></thead><tbody>${k.map(u => `<tr data-act="korisnikUredi" data-id="${h(u.user_id)}" tabindex="0"><td><b>${h(u.ime)}</b><div class="tih mali">${h(u.email)}</div></td><td class="mali">${op(u)}</td><td>${u.aktivan ? "Aktivan" : "Isključen"}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  if (x === "izgled") b = `<form class="pan pad" data-f="izgled" style="max-width:36rem"><div class="mreza"><label class="p ceo">Naziv aplikacije<input name="naziv" maxlength="60" required value="${h(S.pod.naziv)}"></label><label class="p">Glavna boja<input type="color" name="boja" value="${h(S.pod.boja)}"></label>${poljeLogo(S.pod.logo)}</div><div class="mp"><button class="b gl">Sačuvaj</button></div></form>
+    <div class="pan pad" style="max-width:36rem;margin-top:1rem"><h2>Rezervna kopija</h2><p class="tih">Excel sa svim stavkama svih firmi, uključujući stornirane, i saldima kartica.</p><button class="b" data-act="izvoz">Preuzmi kopiju</button></div>`;
+  $("#m").innerHTML = `<h1>Administracija</h1><div class="tabovi">${[["firme", "Firme"], ["korisnici", "Korisnici i prava"], ["izgled", "Izgled i kopija"]].map(([v, n]) => `<a href="#admin/${v}" class="${v === x ? "on" : ""}">${n}</a>`).join("")}</div>${b}`;
+}
+const poljeLogo = l => { S.logo = l || null; return `<label class="p">Logo<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-ch="logo"></label><div class="ceo red" id="lp">${logoPr()}</div>`; };
+const logoPr = () => S.logo ? `<img src="${h(S.logo)}" alt="Logo" style="max-height:3.5rem;max-width:12rem"><button type="button" class="b go op" data-act="logoX">Ukloni logo</button>` : "";
+function ucitajLogo(f) {
+  const u = URL.createObjectURL(f), i = new Image(); i.onload = () => { const r = Math.min(1, 360 / (i.width || 360), 160 / (i.height || 160)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round((i.width || 360) * r)); c.height = Math.max(1, Math.round((i.height || 160) * r)); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); S.logo = c.toDataURL("image/png"); URL.revokeObjectURL(u); $("#lp").innerHTML = logoPr(); }; i.onerror = () => poruka("Slika se ne može učitati.", true); i.src = u;
+}
+function mFirma(id) {
+  const f = S.firme.find(f => f.id === id) || { naziv: "", boja: ["#1f5673", "#8a4b16", "#3f6b2f", "#6a3d7c", "#8a2f3c", "#2f6f6a"][S.firme.length % 6], aktivna: true, redosled: S.firme.length };
+  modal(id ? "Uredi firmu" : "Nova firma", `<form data-f="firma" data-id="${h(id || "")}"><div class="mreza"><label class="p ceo">Naziv firme<input name="naziv" maxlength="80" required value="${h(f.naziv)}"></label><label class="p">Boja firme<input type="color" name="boja" value="${h(f.boja)}"></label><label class="p">Redosled u listi<input type="number" name="redosled" value="${f.redosled}"></label>${poljeLogo(f.logo)}
+  <label class="p">Zaključano do<input type="date" name="zak" max="${danas()}" value="${f.zakljucano_do || ""}"></label><label class="c"><input type="checkbox" name="aktivna" ${f.aktivna ? "checked" : ""}> Aktivna</label></div><p class="tih mali">Stavke do datuma zaključavanja niko ne može da unese, izmeni ni stornira dok se datum ne pomeri.</p><div class="mp"><button type="button" class="b" data-act="zatvori">Odustani</button><button class="b gl">Sačuvaj firmu</button></div></form>`);
+}
+function mKorisnik(id) {
+  const u = S.kor?.k.find(k => k.user_id === id), pr = f => S.kor.p.find(p => p.user_id === id && p.firma_id === f) || { kasa: 0, kartice: 0 }, sel = (n, v) => `<select name="${n}">${NIVO.map((t, i) => `<option value="${i}" ${i === v ? "selected" : ""}>${t}</option>`).join("")}</select>`;
+  modal(u ? "Korisnik i prava" : "Novi korisnik", `<form data-f="korisnik" data-id="${h(id || "")}"><div class="mreza jed"><label class="p">Ime i prezime<input name="ime" required maxlength="80" value="${h(u?.ime)}"></label><label class="p">E-pošta<input name="email" type="email" required value="${h(u?.email)}" ${u ? "disabled" : ""} autocomplete="off"></label>
+  ${u || DEMO ? "" : `<label class="p ceo">Početna lozinka (samo ako nalog još ne postoji)<input name="loz" type="text" minlength="8" autocomplete="off"></label>`}</div><div class="red"><label class="c"><input type="checkbox" name="admin" ${u?.admin ? "checked" : ""}> Administrator (sve firme, log i administracija)</label>${u ? `<label class="c"><input type="checkbox" name="aktivan" ${u.aktivan ? "checked" : ""}> Aktivan</label>` : ""}</div>
+  <div class="pan omot" id="mp" ${u?.admin ? "hidden" : ""}><table><thead><tr><th>Firma</th><th>Kasa</th><th>Kartice</th></tr></thead><tbody>${S.firme.map(f => `<tr><td>${h(f.naziv)}</td><td>${sel("kasa|" + f.id, u ? pr(f.id).kasa : 0)}</td><td>${sel("kartice|" + f.id, u ? pr(f.id).kartice : 0)}</td></tr>`).join("")}</tbody></table></div>
+  <p class="tih mali">„Unos“ dozvoljava i ispravku sopstvenih stavki istog dana. Ko vidi samo kartice, na njima vidi i stavke koje su prošle kroz kasu, ali ne i saldo kase.</p><div class="mp"><button type="button" class="b" data-act="zatvori">Odustani</button><button class="b gl">Sačuvaj korisnika</button></div></form>`, true);
+}
+function mKartica(id) {
+  const k = S.kartice.find(k => k.id === id), fs = S.firme.filter(f => f.aktivna && Math.max(nivo(f.id, "kasa"), nivo(f.id, "kartice")) >= 2);
+  modal(k ? "Uredi karticu" : "Nova kartica", `<form data-f="kartica" data-id="${h(id || "")}"><div class="mreza"><label class="p ceo">Naziv kartice<input name="naziv" maxlength="120" required value="${h(k?.naziv)}"></label><label class="p ceo">Firma<select name="firma" ${k ? "disabled" : ""}>${(k ? [firma(k.firma_id)] : fs).map(f => `<option value="${h(f.id)}" ${f.id === S.firma ? "selected" : ""}>${h(f.naziv)}</option>`).join("")}</select></label><label class="p ceo">Napomena (nije obavezno)<input name="napomena" maxlength="300" value="${h(k?.napomena)}"></label>${k ? `<label class="c ceo"><input type="checkbox" name="aktivna" ${k.aktivna ? "checked" : ""}> Aktivna</label>` : ""}</div><div class="mp"><button type="button" class="b" data-act="zatvori">Odustani</button><button class="b gl">Sačuvaj karticu</button></div></form>`);
+}
+async function mStavka(id) {
+  const r = S.d.redovi.find(r => r.id === id), m = S.dm, kart = r.kartica ?? (m === "kartica" ? S.d.kartica.naziv : ""); r.kartica = m === "kasa" ? r.kartica : kart; S.red = r; const K = KOL[r.izvor], moze = mozeMenjati(r);
+  modal(`Stavka ${oznaka(r)}`, `<dl><dt>Datum</dt><dd>${fd(r.datum)}</dd><dt>Izvor</dt><dd>${r.izvor === "kasa" ? "Kasa" : "Direktno na karticu, mimo kase"}</dd>${kart ? `<dt>Kartica</dt><dd>${h(kart)}</dd>` : ""}<dt>Opis</dt><dd>${h(r.opis) || "–"}</dd>${["rsd", "eur"].flatMap(v => K.map(([t, p]) => C(r[v + "_" + p]) ? `<dt>${v.toUpperCase()} ${t.toLowerCase()}</dt><dd><b>${fmt(C(r[v + "_" + p]))}</b></dd>` : "")).join("")}
+  <dt>Uneo</dt><dd>${h(r.kreirao_ime)}, ${fdt(r.kreirano)}</dd>${r.izmenjeno ? `<dt>${r.stornirano ? "Stornirao" : "Izmenio"}</dt><dd>${h(r.izmenio_ime)}, ${fdt(r.izmenjeno)}</dd>` : ""}${r.stornirano ? `<dt>Razlog storna</dt><dd>${h(r.storno_razlog)}</dd>` : ""}</dl><div id="ist"></div>
+  <div class="mp">${moze ? `<button class="b op" data-act="storno">Storniraj</button><button class="b gl" data-act="izmeni">Izmeni</button>` : `<button class="b" data-act="zatvori">Zatvori</button>`}</div>`);
+  if (S.ja.admin) { const l = (await api.log({ zapis: id }, 0, 50)).filter(x => x.akcija !== "unos"); if (l.length && S.red === r && $("#ist")) $("#ist").innerHTML = `<h2 style="margin:1.1rem 0 .4rem">Istorija izmena</h2>${l.map(x => `<div style="margin-bottom:.6rem"><span class="tih mali">${fdt(x.vreme)} · ${h(x.korisnik)} · ${AKC[x.akcija]}</span>${razlike(x)}</div>`).join("")}`; }
+}
+
+/* ===================== 8. MODAL, IZVOZ, ŠTAMPA ===================== */
+function modal(n, b, sir) { const d = $("#dlg"); d.className = sir ? "sir" : ""; d.innerHTML = `<div class="mz"><h2>${h(n)}</h2><button class="b go kraj" data-act="zatvori" aria-label="Zatvori">✕</button></div><div class="mt">${b}</div>`; if (!d.open) d.showModal(); d.scrollTop = 0; }
+const zatvori = () => $("#dlg").open && $("#dlg").close();
+function pitaj(n, t, da, polje) {
+  return new Promise(res => { const d = $("#dlg2"); d.innerHTML = `<form method="dialog" class="mt" style="padding-top:1.1rem"><h2>${h(n)}</h2><p>${h(t)}</p>${polje ? `<label class="p">${h(polje)}<input name="x" required maxlength="300" autocomplete="off"></label>` : ""}<div class="mp"><button type="button" class="b" value="">Odustani</button><button class="b gl" value="da">${h(da)}</button></div></form>`; $("button[type=button]", d).onclick = () => d.close(""); d.returnValue = ""; d.onclose = () => { d.onclose = null; res(d.returnValue === "da" ? (polje ? $("input", d).value.trim() || null : true) : null); }; d.showModal(); });
+}
+const xd = d => d ? { t: "n", v: Math.round(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5) + 25569, z: "dd.mm.yyyy" } : "", xn = c => ({ t: "n", v: c / 100, z: "#,##0.00" });
+function list(aoa, sir) { const w = XLSX.utils.aoa_to_sheet(aoa); w["!cols"] = sir.map(wch => ({ wch })); return w; }
+function snimiXls(listovi, ime) { if (!window.XLSX) return poruka("Excel modul se nije učitao. Proverite internet.", true); const b = XLSX.utils.book_new(); listovi.forEach(([n, a, s]) => XLSX.utils.book_append_sheet(b, list(a, s), n.replace(/[\\/?*[\]:]/g, " ").slice(0, 31))); XLSX.writeFile(b, ime.normalize("NFC").replace(/[^\p{L}\d._ -]/gu, "").trim() + ".xlsx"); }
+/* izveštaj kao podaci: koristi ga i Excel i štampa */
+function izvestaj() {
+  if (S.ek === "kartice") {
+    const l = listaKartica(), sve = S.kf.sve, z = v => l.reduce((s, x) => s + (typeof x[v] === "number" && !/_/.test(v) ? x[v] : C(x[v])), 0), n = ["rsd_zad", "rsd_raz", "rsd", "eur_zad", "eur_raz", "eur"], c = (x, v) => /_/.test(v) ? C(x[v]) : x[v];
+    return { naslov: "Salda kartica", pod: `${sve ? "Sve firme" : firma().naziv} · na dan ${fd(danas())}`, f: sve ? null : firma(), gl: ["Kartica", ...(sve ? ["Firma"] : []), "RSD zaduženje", "RSD razduženje", "RSD saldo", "EUR zaduženje", "EUR razduženje", "EUR saldo", "Poslednja promena"], red: l.map(x => [x.naziv, ...(sve ? [x.firma] : []), ...n.map(v => ({ c: c(x, v) })), { d: x.zadnja }]), kraj: ["Ukupno", ...(sve ? [""] : []), ...n.map(v => ({ c: z(v) })), ""], sir: [30, ...(sve ? [20] : []), 16, 16, 16, 16, 16, 16, 18] };
+  }
+  const m = S.dm, l = filtrirani(m), K = KOL[m], V = ["rsd", "eur"], z = zbirovi(l), [od] = period(m), ks = m === "kasa";
+  const red = l.map(({ r, ...s }) => [oznaka(r), { d: r.datum }, ks ? r.kartica || "" : r.izvor === "kasa" ? "Kasa" : "Direktno", r.opis + (r.stornirano ? ` [STORNIRANO: ${r.storno_razlog}]` : ""), ...V.flatMap(v => [...K.map(([, p]) => C(r[v + "_" + p]) ? { c: C(r[v + "_" + p]) } : ""), r.stornirano ? "" : { c: s[v] }])]);
+  if (od) red.unshift(["", { d: od }, "", "Prenos iz prethodnog perioda", ...V.flatMap(v => ["", "", { c: C(S.d.pocetno[v]) }])]);
+  return { naslov: ks ? `Kasa – ${firma().naziv}` : `Kartica – ${S.d.kartica.naziv}`, pod: `${ks ? "" : firma().naziv + " · "}${periodTekst(m)}${S.tr ? ` · filter: ${S.tr}` : ""}`, f: firma(), gl: ["Br.", "Datum", ks ? "Kartica" : "Izvor", "Opis", ...V.flatMap(v => [...K.map(k => v.toUpperCase() + " " + k[0].toLowerCase()), v.toUpperCase() + " saldo"])], red, kraj: ["", "", "", "Promet u prikazu", ...V.flatMap(v => [...K.map(([, p]) => ({ c: z[v + "_" + p] })), ""])], sir: [8, 12, 26, 40, 16, 16, 16, 16, 16, 16] };
+}
+const xcel = v => v && typeof v === "object" ? ("c" in v ? xn(v.c) : xd(v.d)) : v;
+function izvezi() { const i = izvestaj(); snimiXls([[i.naslov, [[i.naslov], [i.pod], [], i.gl, ...i.red.map(r => r.map(xcel)), i.kraj.map(xcel)], i.sir]], `${i.naslov} ${danas()}`); }
+async function stampaj() {
+  const i = izvestaj(), logo = i.f?.logo || S.pod.logo, td = v => v && typeof v === "object" ? ("c" in v ? `<td class="num">${fmt(v.c)}</td>` : `<td>${fd(v.d)}</td>`) : `<td>${h(v)}</td>`;
+  $("#stampa").innerHTML = `<div class="g">${logo ? `<img src="${h(logo)}" alt="">` : ""}<div><h1>${h(i.naslov)}</h1>${h(i.pod)}</div></div><table><thead><tr>${i.gl.map(g => `<th class="${/^(RSD|EUR)/.test(g) ? "num" : ""}">${h(g)}</th>`).join("")}</tr></thead><tbody>${i.red.map(r => `<tr>${r.map(td).join("")}</tr>`).join("")}<tr style="font-weight:700">${i.kraj.map(td).join("")}</tr></tbody></table><p>Interna evidencija · odštampao ${h(S.ja.ime)}, ${fdt(new Date())}</p>`;
+  await Promise.all($$("#stampa img").map(x => x.decode().catch(() => { }))); window.print();
+}
+async function kopija() {
+  const [p, k] = await Promise.all([api.izvoz(), api.saldaKartica()]), n = ["rsd_ulaz", "rsd_izlaz", "eur_ulaz", "eur_izlaz"];
+  snimiXls([["Stavke", [["Firma", "Izvor", "Br.", "Datum", "Kartica", "Opis", "RSD ulaz/razduženje", "RSD izlaz/zaduženje", "EUR ulaz/razduženje", "EUR izlaz/zaduženje", "Stornirano", "Razlog storna", "Uneo", "Vreme unosa", "Izmenio", "Vreme izmene"], ...p.map(r => [r.firma, r.izvor === "kasa" ? "Kasa" : "Direktno", oznaka(r), xd(r.datum), r.kartica || "", r.opis, ...n.map(x => xn(C(r[x]))), r.stornirano ? "da" : "", r.storno_razlog || "", r.kreirao_ime, fdt(r.kreirano), r.izmenio_ime || "", fdt(r.izmenjeno)])], [20, 10, 8, 12, 26, 36, 18, 18, 18, 18, 11, 24, 20, 17, 20, 17]],
+  ["Kartice", [["Firma", "Kartica", "Napomena", "RSD saldo", "EUR saldo", "Aktivna"], ...k.map(x => [S.firme.find(f => f.id === x.firma_id)?.naziv || "", x.naziv, x.napomena || "", xn(C(x.rsd_zad) - C(x.rsd_raz)), xn(C(x.eur_zad) - C(x.eur_raz)), x.aktivna ? "da" : "ne"])], [20, 30, 30, 16, 16, 9]]], `${S.pod.naziv} kopija ${danas()}`);
+}
+
+/* ===================== 9. DOGAĐAJI ===================== */
+const AKT = {
+  meni, zatvori, ponovo: () => location.reload(), xls: izvezi, stampa: stampaj, izvoz: kopija,
+  odjava: async () => { S.ja = null; await api.odjava(); location.hash = ""; ekranPrijava(); },
+  demoReset: () => { api.demoReset(); location.reload(); },
+  zaboravljena: async () => { const e = $("[name=email]").value.trim(); if (!e) return poruka("Upišite e-poštu, pa ponovite.", true); await api.zaboravljena(e); poruka("Ako nalog postoji, stigla je poruka sa linkom."); },
+  lozinka: () => modal("Nova lozinka", `<form data-f="lozinka"><label class="p">Nova lozinka (najmanje 8 znakova)<input name="loz" type="password" minlength="8" required autocomplete="new-password"></label><div class="mp"><button class="b gl">Sačuvaj lozinku</button></div></form>`),
+  noviUnos: e => modalUnos(e.dataset.m), stavka: e => mStavka(e.dataset.id), izmeni: () => modalUnos(S.red.izvor === "kasa" ? "kasa" : "kartica", S.red),
+  storno: async () => { const r = S.red, z = await pitaj(`Storno ${oznaka(r)}`, "Stavka ostaje vidljiva kao stornirana i više ne ulazi u saldo. Storno se ne može poništiti.", "Storniraj", "Razlog storna"); if (!z) return; await api.izmena(r.id, r.verzija, { stornirano: true, storno_razlog: z }); zatvori(); poruka("Stavka je stornirana."); osvezi(); },
+  kartica: e => { location.hash = "kartica/" + e.dataset.id; }, karticaNova: () => mKartica(), karticaUredi: e => mKartica(e.dataset.id),
+  sort: e => { const k = e.dataset.k; S.sort = { k, s: S.sort.k === k ? -S.sort.s : ["naziv", "firma"].includes(k) ? 1 : -1 }; crtajKartice(); },
+  uFirmu: e => { postaviFirmu(e.dataset.id); if (location.hash === "#" + e.dataset.v) ruta(); else location.hash = e.dataset.v; },
+  firmaUredi: e => mFirma(e.dataset.id), korisnikNovi: () => mKorisnik(), korisnikUredi: e => mKorisnik(e.dataset.id), logoX: () => { S.logo = null; $("#lp").innerHTML = ""; },
+  logJos: async e => { const l = await api.log(S.lf, S.log.length, LN); S.log.push(...l); $("#lt").insertAdjacentHTML("beforeend", l.map(redLoga).join("")); if (l.length < LN) e.remove(); }
+};
+const PROM = {
+  demoKo: e => { api.demoPromeni(e.value); location.reload(); }, firma: e => { postaviFirmu(e.value); S.kf.sve = false; if (S.ek === "kartica") location.hash = "kartice"; else ruta(); },
+  tema: e => { mem.set("tema", e.value); izgled(); }, font: e => { mem.set("font", e.value); izgled(); },
+  per: e => { S.per[e.dataset.m] = e.value; if (e.value === "izbor" && !S.od) { S.od = danas().slice(0, 8) + "01"; S.do = danas(); } ruta(); }, od: e => { S.od = e.value; ruta(); }, do: e => { S.do = e.value; ruta(); },
+  storno: e => { S.storno = e.checked; crtajKnjigu(S.dm); }, kfSve: e => { S.kf.sve = !!e.value; crtajKartice(); }, kfSaldo: e => { S.kf.saldo = e.value; crtajKartice(); }, kfNeakt: e => { S.kf.neakt = e.checked; crtajKartice(); },
+  sortM: e => { const [k, s] = e.value.split(":"); S.sort = { k, s: +s }; crtajKartice(); }, lf: e => { S.lf[e.dataset.p] = e.value; ruta(); }, logo: e => e.files[0] && ucitajLogo(e.files[0])
+};
+const UNOS = { tr: e => { S.tr = e.value; crtajKnjigu(S.dm); }, kfTr: e => { S.kf.tr = e.value; crtajKartice(); } };
+const FORME = {
+  prijava: async f => { await api.prijava(f.elements.email.value.trim(), f.elements.loz.value); await pokreni(); },
+  lozinka: async f => { await api.lozinka(f.elements.loz.value); zatvori(); poruka("Lozinka je promenjena."); },
+  unos: async f => {
+    const m = f.dataset.m, k = m === "kartica" ? S.d.kartica : null, fi = k ? k.firma_id : S.firma, r = await citajFormu(f, m, fi); if (!r) return;
+    const n = await api.unos({ ...r, firma_id: fi, izvor: m, ...(k ? { kartica_id: k.id } : {}) }); S.datum = r.datum; const inl = f.classList.contains("unos"); zatvori(); poruka(`Proknjiženo: ${oznaka({ izvor: m, broj: n.broj })}`);
+    const [od, d] = period(m); if ((od && r.datum < od) || (d && r.datum > d)) poruka("Stavka je van izabranog perioda, pa se ne vidi u tabeli.");
+    const t = S.tok + 1; ruta(); if (inl) { for (let i = 0; i < 100 && (f.isConnected && t === S.tok); i++) await new Promise(r => setTimeout(r, 40)); $(`form.unos [name=${m === "kasa" ? "kartica" : "opis"}]`)?.focus(); }
+  },
+  izmena: async f => { const s = S.red, r = await citajFormu(f, f.dataset.m, s.firma_id, s); if (!r) return; await api.izmena(s.id, s.verzija, r); zatvori(); poruka("Izmena je sačuvana."); ruta(); },
+  kartica: async f => { const e = f.elements, id = f.dataset.id, naziv = e.naziv.value.trim(); if (!naziv) return poruka("Upišite naziv kartice.", true); let nova; if (id) await api.karticaIzmeni(id, { naziv, napomena: e.napomena.value.trim() || null, aktivna: e.aktivna.checked }); else nova = await api.karticaDodaj(e.firma.value, naziv, e.napomena.value.trim()); S.kartice = await api.kartice(); zatvori(); poruka("Kartica je sačuvana."); if (nova && nivo(nova.firma_id, "kartice")) location.hash = "kartica/" + nova.id; else ruta(); },
+  firma: async f => { const e = f.elements, naziv = e.naziv.value.trim(); if (!naziv) return poruka("Upišite naziv firme.", true); const n = await api.firmaSacuvaj(f.dataset.id || null, { naziv, boja: e.boja.value, redosled: +e.redosled.value || 0, logo: S.logo, zakljucano_do: e.zak.value || null, aktivna: e.aktivna.checked }); S.firme = await api.firme(); if (!firma()) S.firma = n.id; zatvori(); okvir(); ruta(); poruka("Firma je sačuvana."); },
+  izgled: async f => { const e = f.elements; S.pod = await api.podSacuvaj({ naziv: e.naziv.value.trim() || CFG.naziv, boja: e.boja.value, logo: S.logo }); if (!DEMO) mem.set("pod", JSON.stringify(S.pod)); okvir(); ruta(); poruka("Izgled je sačuvan."); },
+  korisnik: async f => {
+    const e = f.elements, ime = e.ime.value.trim(), admin = e.admin.checked; if (!ime) return poruka("Upišite ime.", true); let id = f.dataset.id, novi;
+    if (!id) { const r = await api.korisnikDodaj(e.email.value.trim(), ime, admin, e.loz?.value); id = r.id; novi = r; }
+    const st = S.kor.p.filter(p => p.user_id === id), prava = S.firme.map(x => ({ user_id: id, firma_id: x.id, kasa: +e["kasa|" + x.id].value, kartice: +e["kartice|" + x.id].value })).filter(n => { const o = st.find(p => p.firma_id === n.firma_id); return o ? o.kasa !== n.kasa || o.kartice !== n.kartice : n.kasa || n.kartice; });
+    await api.korisnikSacuvaj(id, { ime, admin, aktivan: novi ? true : e.aktivan.checked }, prava); zatvori(); poruka(novi && !novi.novi ? "Korisnik je dodat i prijavljuje se postojećom lozinkom." : "Korisnik je sačuvan."); if (id === S.ja.user_id) return pokreni(); if (DEMO) okvir(); ruta();
+  }
+};
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]"); if (!e.target.closest(".meni")) $(".meni>div")?.remove(); if (!a || (a.tagName === "BUTTON" && a.disabled)) return;
+  Promise.resolve().then(() => AKT[a.dataset.act](a)).catch(greska);
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr[data-act]")) { e.preventDefault(); e.target.click(); } });
+document.addEventListener("change", e => { const c = e.target.dataset.ch; if (c) Promise.resolve().then(() => PROM[c](e.target)).catch(greska); if (e.target.name === "admin") $("#mp").hidden = e.target.checked; });
+document.addEventListener("input", e => { const c = e.target.dataset.in; if (c) UNOS[c](e.target); });
+document.addEventListener("focusout", e => { if ("izn" in e.target.dataset) { const c = parsiraj(e.target.value); if (c) e.target.value = fmt(c); } });
+document.addEventListener("submit", async e => {
+  const f = e.target; if (!f.dataset.f) return; e.preventDefault(); if (f.dataset.radi) return; f.dataset.radi = 1; const b = $("button:not([type=button])", f); b.disabled = true;
+  try { await FORME[f.dataset.f](f); } catch (x) { greska(x); } finally { delete f.dataset.radi; b.disabled = false; }
+});
+addEventListener("hashchange", () => { zatvori(); ruta(); });
+/* povratak u aplikaciju: osveži ako korisnik nije usred unosa */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.ja && !$("#dlg").open && !["admin", "log"].includes(S.ek) && !$$("form.unos input:not([type=date])").some(i => i.value)) ruta(); });
+
+(async () => {
+  try {
+    if (!DEMO && !window.supabase) throw new Error("Biblioteka za bazu se nije učitala. Proverite internet vezu.");
+    api = DEMO ? DemoApi() : SupaApi(); api.naOporavak(() => AKT.lozinka());
+    if (await api.sesija()) await pokreni(); else ekranPrijava();
+  } catch (e) { $("#app").innerHTML = `<div class="prij"><div class="pan pad"><h1>Aplikacija se nije pokrenula</h1><p>${h(e.message)}</p><button class="b" data-act="ponovo">Pokušaj ponovo</button></div></div>`; }
+})();
+</script>
+</body>
+</html>
